@@ -1,0 +1,21 @@
+# Example: how a Python repository uses the reusable workflows.
+# Copy this into the repo as .github/workflows/ci.yml (in a fork, replace ele404 with your account).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    uses: ele404/ci-security-pipeline/.github/workflows/python-ci.yml@main
+    with:
+      python-versions: '["3.9", "3.13"]'
+      test-command: 'python -m unittest discover -v'
+
+  secrets:
+    uses: ele404/ci-security-pipeline/.github/workflows/secrets-scan.yml@main

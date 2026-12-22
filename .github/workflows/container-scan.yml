@@ -1,0 +1,43 @@
+# Reusable workflow: scan a Docker image or the filesystem for known vulnerabilities with Trivy.
+#
+# IMPORTANT (supply-chain safety): aquasecurity/trivy-action was compromised in
+# March 2026 (CVE-2026-33634): almost all of its version tags were force-pushed to
+# malicious commits. Only v0.35.0 was unaffected. This workflow pins the action to
+# the commit SHA that the Aqua advisory published as safe. Do NOT change it back to
+# a floating tag like @master or @v0.xx. See docs/pinning-actions.md.
+name: Container scan (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      scan-type:
+        description: "'fs' to scan the repo, or 'image' to scan a built image"
+        type: string
+        default: 'fs'
+      image-ref:
+        description: 'Image reference to scan when scan-type is image'
+        type: string
+        default: ''
+      severity:
+        description: 'Comma-separated severities to fail on'
+        type: string
+        default: 'CRITICAL,HIGH'
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Trivy scan
+        # v0.35.0, pinned to the SHA published as safe after the March 2026 incident.
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          scan-type: ${{ inputs.scan-type }}
+          image-ref: ${{ inputs.image-ref }}
+          scan-ref: '.'
+          severity: ${{ inputs.severity }}
+          exit-code: '1'
+          ignore-unfixed: 'true'

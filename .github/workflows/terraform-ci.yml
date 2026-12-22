@@ -1,0 +1,33 @@
+# Reusable workflow: format check, validate and lint Terraform.
+# It does NOT run plan or apply, and needs no cloud credentials.
+name: Terraform CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: 'Directory with the Terraform code'
+        type: string
+        default: '.'
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v4
+      - name: Format check
+        run: terraform fmt -check -recursive
+      - name: Init (no backend)
+        run: terraform init -backend=false
+      - name: Validate
+        run: terraform validate
+      - name: tflint
+        uses: terraform-linters/setup-tflint@v6
+      - run: tflint --recursive

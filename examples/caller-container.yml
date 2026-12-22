@@ -1,0 +1,38 @@
+# Example: build an image, then scan it with Trivy, with a manual approval before
+# anything is pushed. Copy into a repo as .github/workflows/release.yml.
+name: Build and scan
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scan-filesystem:
+    # Scan the repo (dependencies, IaC) before building anything.
+    uses: ele404/ci-security-pipeline/.github/workflows/container-scan.yml@main
+    with:
+      scan-type: 'fs'
+      severity: 'CRITICAL,HIGH'
+
+  build:
+    needs: scan-filesystem
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image
+        run: docker build -t app:${{ github.sha }} .
+      - name: Scan the built image
+        # v0.35.0 pinned to the safe SHA (see the container-scan workflow and docs).
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1
+        with:
+          scan-type: 'image'
+          image-ref: 'app:${{ github.sha }}'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+          ignore-unfixed: 'true'
+
+  # A push to a registry would go in a separate job that `needs: build` and runs
+  # in a GitHub Environment with a required reviewer, so a human approves it.

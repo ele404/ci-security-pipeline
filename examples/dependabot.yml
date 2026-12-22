@@ -1,0 +1,23 @@
+# Template: keep dependencies and GitHub Actions up to date.
+# Copy into a repo as .github/dependabot.yml and keep only the ecosystems it uses.
+version: 2
+updates:
+  # Python dependencies
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+
+  # GitHub Actions themselves (this is what keeps your pinned actions current,
+  # with a PR you review, instead of a floating tag that moves under you).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # Docker base images (keep only if the repo has a Dockerfile)
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
