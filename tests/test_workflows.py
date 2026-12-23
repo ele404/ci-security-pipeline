@@ -81,5 +81,49 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(yaml.safe_load(path.read_text("utf-8"))["permissions"], {"contents": "read"})
 
 
+class DependencyInstallTests(unittest.TestCase):
+    """PIPE-01: il passo di installazione deve installare anche da un pyproject con [project],
+    non solo da requirements.txt, altrimenti i test di un consumatore 'solo pyproject' girano
+    senza dipendenze."""
+
+    def setUp(self):
+        workflow = yaml.safe_load((ROOT / ".github/workflows/python-ci.yml").read_text("utf-8"))
+        self.script, = [s["run"] for s in workflow["jobs"]["test"]["steps"]
+                        if s.get("name") == "Install dependencies"]
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tmp = Path(temporary.name)
+        fake = self.tmp / "bin" / "pip"
+        fake.parent.mkdir()
+        fake.write_text('#!/bin/sh\necho "PIP $*"\n')
+        fake.chmod(0o755)
+
+    def run_step(self, files):
+        project = Path(tempfile.mkdtemp(dir=self.tmp))
+        for name, text in files.items():
+            (project / name).write_text(text)
+        env = dict(os.environ, PATH=f"{self.tmp / 'bin'}:{os.environ['PATH']}",
+                   GITHUB_STEP_SUMMARY=str(project / "summary"))
+        done = subprocess.run(["bash", "-e", "-c", self.script], cwd=project, env=env,
+                              capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    def test_requirements_txt_is_installed(self):
+        code, out = self.run_step({"requirements.txt": "requests==2.32.3\n"})
+        self.assertEqual(code, 0)
+        self.assertIn("PIP install -r requirements.txt", out)
+        self.assertNotIn("PIP install .", out)
+
+    def test_pyproject_only_is_installed(self):
+        code, out = self.run_step({"pyproject.toml": "[project]\nname = 'x'\nversion = '0'\n"})
+        self.assertEqual(code, 0)
+        self.assertIn("PIP install .", out)
+
+    def test_neither_warns_without_failing(self):
+        code, out = self.run_step({"README.md": "x\n"})
+        self.assertEqual(code, 0)
+        self.assertIn("installed no project dependencies", out)
+
+
 if __name__ == "__main__":
     unittest.main()
