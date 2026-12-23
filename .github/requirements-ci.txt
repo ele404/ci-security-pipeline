@@ -1,0 +1,3 @@
+# Strumenti usati solo dalla CI di questo repo.
+actionlint-py==1.7.12.25
+PyYAML==6.0.5

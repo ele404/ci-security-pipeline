@@ -33,7 +33,9 @@ Verify it against the project's release notes or an advisory before trusting it.
 ## In this repository
 
 - `aquasecurity/trivy-action` is pinned to `57a97c7e7821a5776cebc9bb87c984fa69cba8f1`, the commit the Aqua advisory published as safe (v0.35.0) after the incident. Do not change it to a floating tag.
-- `actions/checkout`, `actions/setup-python`, `hashicorp/setup-terraform` and `gitleaks/gitleaks-action` are shown with version tags (`@v5`, `@v6`, `@v4`, `@v3`) for readability. In a real repository, pin these to SHAs too. GitHub's own `actions/*` are lower risk than small third-party actions, but the safest policy is to pin everything.
+- Every other action is pinned the same way, GitHub's own `actions/*` included, and the tools the workflows install (ruff, pip-audit, Terraform, tflint) have an exact version. `tests/test_workflows.py` fails if a tag comes back.
+- Dependabot updates the actions. It does not see the versions written inside a `pip install` line or in `terraform_version`: those are changed by hand.
+- The example callers use `@main` for the workflows of this repository, which is fine while both repositories are mine. If you call them from yours, put a commit SHA there too.
 
 ## Keeping pinned actions current
 

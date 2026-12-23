@@ -1,0 +1,27 @@
+# CI di questo repo: gli altri file in questa cartella sono riutilizzabili e qui non girano da
+# soli. Questo controlla la loro sintassi e le regole che il repo consiglia agli altri.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.13"
+      - run: pip install -r .github/requirements-ci.txt
+      - name: Workflow syntax
+        run: actionlint .github/workflows/*.yml examples/caller-*.yml
+      - name: Tests
+        run: python -m unittest -v
