@@ -60,9 +60,18 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Install dependencies
+        # Installa da requirements.txt oppure, se manca, dalla tabella [project] di
+        # pyproject.toml (come fa poi l'audit). Con altri formati (poetry, Pipfile, solo un
+        # lock) non installa nulla e lo dice: metti tu l'installazione nel test-command.
         run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install --upgrade pip
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          elif [ -f pyproject.toml ] && grep -q '^\[project\]' pyproject.toml; then
+            pip install .
+          else
+            echo "::warning::No requirements.txt and no [project] table: installed no project dependencies. Install them in your test-command."
+          fi
       - name: Run tests
         run: ${{ inputs.test-command }}
 
